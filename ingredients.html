@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recherche par ingrédients</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f6f7f2; margin: 0; padding: 32px; color: #222; }
+    main { max-width: 640px; margin: auto; }
+    fieldset { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px; }
+    label { display: inline-block; margin: 6px 14px 6px 0; }
+    button { margin-top: 14px; padding: 10px 18px; background: #2f7d32; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    .error { color: #c62828; }
+    .recipe { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin-top: 12px; }
+    .recipe h3 { margin: 0 0 6px 0; }
+  </style>
+</head>
+<body>
+  <!-- AYB-1 : trouver des recettes à partir des ingrédients que l'on possède -->
+  <main>
+    <h1>Que puis-je cuisiner ?</h1>
+    <form id="search-form">
+      <fieldset>
+        <legend>Cochez les ingrédients que vous avez</legend>
+        <div id="ingredient-list"></div>
+      </fieldset>
+      <button type="submit">Trouver des recettes</button>
+    </form>
+    <p id="message" role="alert"></p>
+    <section id="results" aria-live="polite"></section>
+  </main>
+
+  <script>
+    const RECIPES = [
+      { name: "Omelette au fromage", ingredients: ["oeufs", "fromage", "beurre"] },
+      { name: "Pâtes à la tomate", ingredients: ["pâtes", "tomates", "oignon"] },
+      { name: "Riz sauté aux légumes", ingredients: ["riz", "carottes", "oignon", "oeufs"] },
+      { name: "Crêpes", ingredients: ["farine", "oeufs", "lait", "beurre"] },
+      { name: "Salade de tomates", ingredients: ["tomates", "oignon"] },
+      { name: "Gratin de pâtes", ingredients: ["pâtes", "fromage", "lait"] }
+    ];
+
+    // Liste de tous les ingrédients connus, sans doublon et triée
+    const ALL_INGREDIENTS = [...new Set(RECIPES.flatMap(r => r.ingredients))].sort();
+
+    const list = document.getElementById("ingredient-list");
+    ALL_INGREDIENTS.forEach(function (ing) {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.value = ing;
+      label.appendChild(box);
+      label.append(" " + ing);
+      list.appendChild(label);
+    });
+
+    document.getElementById("search-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const message = document.getElementById("message");
+      const results = document.getElementById("results");
+      results.innerHTML = "";
+
+      const owned = [...document.querySelectorAll("#ingredient-list input:checked")].map(b => b.value);
+      if (owned.length === 0) {
+        message.className = "error";
+        message.textContent = "Sélectionnez au moins un ingrédient.";
+        return;
+      }
+
+      // Une recette est proposée si elle utilise au moins un ingrédient possédé
+      const found = RECIPES.filter(r => r.ingredients.some(i => owned.includes(i)));
+      message.className = "";
+      message.textContent = found.length + " recette(s) trouvée(s).";
+
+      found.forEach(function (r) {
+        const card = document.createElement("article");
+        card.className = "recipe";
+        const title = document.createElement("h3");
+        title.textContent = r.name;
+        const needed = document.createElement("p");
+        needed.textContent = "Ingrédients nécessaires : " + r.ingredients.join(", ");
+        card.append(title, needed);
+        results.appendChild(card);
+      });
+    });
+  </script>
+</body>
+</html>
